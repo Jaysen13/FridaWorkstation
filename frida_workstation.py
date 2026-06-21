@@ -342,6 +342,7 @@ class FridaWorkstation:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 bufsize=0,
+                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
             )
 
             self.btn_adb_connect.state(['disabled'])
@@ -385,7 +386,7 @@ class FridaWorkstation:
             try:
                 if sys.platform == "win32":
                     subprocess.run(["taskkill", "/F", "/T", "/PID", str(self._adb_proc.pid)],
-                                   capture_output=True)
+                                   capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
                 else:
                     self._adb_proc.terminate()
             except Exception:
@@ -603,7 +604,8 @@ class FridaWorkstation:
                 escaped = dir_part.replace("'", "'\\''")
                 # 列出该目录所有条目，在 Python 中根据 prefix 过滤
                 cmd = ['adb', '-s', serial, 'shell', f"ls -a '{escaped}'"]
-                result = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+                result = subprocess.run(cmd, capture_output=True, text=True, timeout=5,
+                                        creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
                 lines = result.stdout.strip().split("\n")
                 stderr_output = result.stderr.strip()
                 # 过滤：只保留以 base_part 开头的条目
@@ -657,7 +659,8 @@ class FridaWorkstation:
                         else:
                             full = f"{pwd.rstrip('/')}/{matches[0]}"
                     r = subprocess.run(['adb', '-s', serial, 'shell', f"test -d '{full}' && echo DIR"],
-                                      capture_output=True, text=True, timeout=3)
+                                      capture_output=True, text=True, timeout=3,
+                                      creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
                     is_dir = r.stdout.strip() == "DIR"
                     self.msg_queue.put(("adb_tab_apply", (rpl_start, rpl_end, suffix, is_dir)))
                 except Exception:
@@ -966,7 +969,8 @@ class FridaWorkstation:
             try:
                 result = subprocess.run(
                     base_cmd + ["forward", f"tcp:{port}", f"tcp:{port}"],
-                    capture_output=True, text=True, timeout=5
+                    capture_output=True, text=True, timeout=5,
+                    creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
                 )
                 if result.returncode != 0:
                     err = result.stderr.strip()
@@ -1017,7 +1021,7 @@ class FridaWorkstation:
             use_stdin = (mode == "spawn")
             creationflags = 0
             if sys.platform == "win32":
-                creationflags = subprocess.CREATE_NEW_PROCESS_GROUP
+                creationflags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
             self.frida_process = subprocess.Popen(
                 cmd,
                 stdout=subprocess.PIPE,
@@ -1102,7 +1106,8 @@ class FridaWorkstation:
                     # Windows: 结束整个进程树
                     subprocess.run(
                         ["taskkill", "/F", "/T", "/PID", str(self.frida_process.pid)],
-                        capture_output=True
+                        capture_output=True,
+                        creationflags=subprocess.CREATE_NO_WINDOW
                     )
                 else:
                     self.frida_process.terminate()
