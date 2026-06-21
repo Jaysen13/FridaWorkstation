@@ -39,6 +39,13 @@ class FridaWorkstation:
     def __init__(self, root):
         self.root = root
         self.root.title(f"Frida 工作站 v{__version__}")
+        # 窗口图标 (支持源码运行和 PyInstaller exe)
+        if getattr(sys, 'frozen', False):
+            icon = os.path.join(sys._MEIPASS, "logo.ico")
+        else:
+            icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo.ico")
+        if os.path.exists(icon):
+            self.root.iconbitmap(icon)
         self.root.geometry("1400x800")
         self.root.minsize(1100, 650)
 
